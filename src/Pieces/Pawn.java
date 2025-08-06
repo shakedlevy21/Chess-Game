@@ -5,39 +5,51 @@ import Game.Piece;
 import Game.Spot;
 
 public class Pawn extends Piece {
-    private boolean isWhite = false;
-
     public Pawn(boolean isWhite) {
         super(isWhite);
     }
 
     @Override
     public boolean canMove(Board board, Spot start, Spot end) throws Exception {
-        // we can't move the piece to a spot that has a piece of the same colour
-        if (end.getPiece().isWhite() == this.isWhite()) {
+        // cannot capture own piece
+        if (end.getPiece() != null && end.getPiece().isWhite() == this.isWhite()) {
             return false;
         }
-        //assuming that the white is topside
-        if (isWhite) { // white piece
-            Spot downspot = board.getBox(start.getX(), start.getY() + 1);
-            Spot downrightspot = board.getBox(start.getX() + 1, start.getY() + 1);
-            Spot downleftspot = board.getBox(start.getX() - 1, start.getY() + 1);
-            if (downspot.getPiece() == null
-                    //check diagonals for a different colored piece
-                    || (downrightspot.getPiece() != null && downrightspot.getPiece().isWhite() != this.isWhite())
-                    || (downleftspot.getPiece() != null && downleftspot.getPiece().isWhite() != this.isWhite())) {
-                return true;
-            }
-        } else { //black piece
-            Spot upspot = board.getBox(start.getX(), start.getY() - 1);
-            Spot uprightspot = board.getBox(start.getX() + 1, start.getY() - 1);
-            Spot upleftspot = board.getBox(start.getX() - 1, start.getY() - 1);
-            if (upspot.getPiece() == null
-            || (uprightspot.getPiece() != null && uprightspot.getPiece().isWhite() != this.isWhite())
-            || (upleftspot.getPiece() != null && upleftspot.getPiece().isWhite() != this.isWhite())) {
-                return true;
-            }
+
+        int startX = start.getX(); // vertical
+        int startY = start.getY(); // horizontal
+        int endX = end.getX();
+        int endY = end.getY();
+
+        int direction = this.isWhite() ? -1 : 1; // White up (-1), Black down (+1)
+
+        // 1. Move forward by 1
+        System.out.println("endY == startY: ");
+        System.out.println(endY == startY);
+        System.out.println("endX == startX + direction ");
+        System.out.println(endX == startX + direction);
+        System.out.println("end.getPiece() == null ");
+        System.out.println(end.getPiece() == null);
+        if (endY == startY && endX == startX + direction && end.getPiece() == null) {
+            return true;
         }
+
+        // 2. Move forward by 2 (only from starting row)
+        if (this.isWhite() && startX == 6 && endY == startY && endX == 4
+                && board.getBox(5, startY).getPiece() == null && end.getPiece() == null) {
+            return true;
+        }
+        if (!this.isWhite() && startX == 1 && endY == startY && endX == 3
+                && board.getBox(2, startY).getPiece() == null && end.getPiece() == null) {
+            return true;
+        }
+
+        // 3. Capture diagonally
+        if (Math.abs(endY - startY) == 1 && endX == startX + direction
+                && end.getPiece() != null && end.getPiece().isWhite() != this.isWhite()) {
+            return true;
+        }
+
         return false;
     }
 

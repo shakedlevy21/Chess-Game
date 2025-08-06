@@ -6,4 +6,11 @@ public class HumanPlayer extends Player {
         this.whiteSide = whiteSide;
         this.humanPlayer = true;
     }
+    public void print() {
+        if (whiteSide) {
+            System.out.println("White: Human Player");
+        } else {
+            System.out.println("Black: Human Player");
+        }
+    }
 }

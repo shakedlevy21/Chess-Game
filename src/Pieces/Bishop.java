@@ -13,14 +13,45 @@ public class Bishop extends Piece {
 
     @Override
     public boolean canMove(Board board, Spot start, Spot end) {
-        // we can't move the piece to a spot that has a piece of the same colour
-        if (end.getPiece().isWhite() == this.isWhite()) {
+        // cannot capture own piece
+        if (end.getPiece() != null && end.getPiece().isWhite() == this.isWhite()) {
             return false;
         }
-        int x = Math.abs(start.getX() - end.getX());
-        int y = Math.abs(start.getY() - end.getY());
 
-        return x == y;
+        int startX = start.getX();
+        int startY = start.getY();
+        int endX = end.getX();
+        int endY = end.getY();
+
+        int dx = Math.abs(startX - endX);
+        int dy = Math.abs(startY - endY);
+
+        // bishops move diagonally
+        if (dx != dy) {
+            return false;
+        }
+
+        // determine direction of movement
+        int stepX = (endX - startX) > 0 ? 1 : -1;
+        int stepY = (endY - startY) > 0 ? 1 : -1;
+
+        // check all intermediate squares
+        int x = startX + stepX;
+        int y = startY + stepY;
+        while (x != endX && y != endY) {
+            try {
+                if (board.getBox(x, y).getPiece() != null) {
+                    return false; // piece is blocking
+                }
+                x += stepX;
+                y += stepY;
+            } catch (Exception e) {
+                return false;
+            }
+
+        }
+
+        return true;
     }
 
     public String print() {

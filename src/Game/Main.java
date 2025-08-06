@@ -1,45 +1,48 @@
 package Game;
+import java.util.List;
 import java.util.Scanner;
 
+import GUI.ChessBoardGUI;
 import Game.Players.HumanPlayer;
 import Game.Players.Player;
 
+import javax.swing.*;
+
 public class Main {
+
+
+
     public static void main(String[] args) throws Exception {
-        Scanner scanner = new Scanner(System.in);
+        // Create players
+        Player p1 = new HumanPlayer(true);   // White
+        Player p2 = new HumanPlayer(false);  // Black
+
+        // Initialize game
         Game game = new Game();
-        Player p1 = new HumanPlayer(true);
-        Player p2 = new HumanPlayer(false);
         game.initialize(p1, p2);
 
-//        System.out.println("    A   B   C   D   E   F   G   H");
-//        System.out.println("  ---------------------------------");
-//        for (int i = 0; i < 8; i++) {
-//            System.out.print((8 - i) + " "); // print rank
-//            for (int j = 0; j < 8; j++) {
-//                Piece p = game.getBoard().getBox(i, j).getPiece();
-//                String symbol = (p == null) ? " " : p.print();
-//                System.out.printf("| %-2s", symbol);
-//            }
-//            System.out.println("| " + (8 - i)); // close row
-//            System.out.println("  ---------------------------------");
-//        }
-//        System.out.println("    A   B   C   D   E   F   G   H");
+        // Create GUI
+        SwingUtilities.invokeLater(() -> {
+            JFrame frame = new JFrame("Chess");
+            ChessBoardGUI gui = new ChessBoardGUI(game);
 
-//        while (true) {
-//            System.out.print("Player 1's turn: ");
-//            System.out.print("Choose a piece: ");
-//            int Xchoice = scanner.nextInt();
-//            int Ychoice = scanner.nextInt();
-//            game.
-//
-//            System.out.print("X Move: ");
-//            int xmove = scanner.nextInt();
-//            System.out.print("Y Move: ");
-//            int ymove = scanner.nextInt();
-//            game.playerMove(p1, xmove, ymove)
-//        }
+            frame.add(gui);
+            frame.pack();
+            frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+            frame.setLocationRelativeTo(null);
+            frame.setResizable(false);
+            frame.setVisible(true);
+        });
 
+        // Optional: Keep console output for debugging
+        // printBoardToConsole(game);
+    }
 
+    /**
+     * Optional: Console printing for debugging
+     */
+    private static void printBoardToConsole(Game game) {
+        System.out.println("Starting Chess Board:");
+        game.print();
     }
 }

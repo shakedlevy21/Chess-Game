@@ -24,15 +24,20 @@ public class King extends Piece {
     @Override
     public boolean canMove(Board board, Spot start, Spot end)
     {
+        if (end == null) {
+            System.out.println("end is null");
+            return false;
+        }
         // we can't move the piece to a Spot that has a piece of the same color
-        if (end.getPiece().isWhite() == this.isWhite()) {
+        if (end.getPiece() != null && end.getPiece().isWhite() == this.isWhite()) {
+            System.out.println("can't move" + start.getPiece() + end.getPiece());
             return false;
         }
 
         int x = Math.abs(start.getX() - end.getX());
         int y = Math.abs(start.getY() - end.getY());
-        if (x + y == 1) {
-            // check if this move will not result in the king being attacked if so return true
+        System.out.println("x: " + x + ", y: " + y);
+        if (x <= 1 && y <= 1 && (x + y != 0)) {
             return true;
         }
 
