@@ -62,24 +62,19 @@ public class Game {
         if (sourcePiece == null) {
             return false;
         }
-        System.out.println("faise 1");
         //check if valid player
         if (player != currentTurn) {
             return false;
         }
-        System.out.println("faise 2");
         //check if piece color does not match the player
         if (sourcePiece.isWhite() != player.isWhiteSide()) {
             System.out.println("is white side" + sourcePiece.isWhite());
             System.out.println("player white side" + player.isWhiteSide());
             return false;
-        }
-        System.out.println("faise 3");
-        //is valid move
+        }//is valid move
         if (!sourcePiece.canMove(board, move.getStart(), move.getEnd())) {
             return false;
         }
-        System.out.println("faise 4");
         //check for piece kill
         Piece destPiece = move.getEnd().getPiece();//////////////////////////////
         if (destPiece != null) {
@@ -87,18 +82,16 @@ public class Game {
             move.setPieceDead(destPiece);
         }
 
-        // castling?
-//        if (sourcePiece != null && sourcePiece instanceof King && sourcePiece.isCastlingMove()) {
-//            move.setCastlingMove(true);
-//        }
+        if (sourcePiece != null && sourcePiece instanceof King
+                && ((King) sourcePiece).isCastlingMove(move.getStart(), move.getEnd())) {
+            move.setCastlingMove(true);
+        }
 
         // store the move
         movesPlayed.add(move);
-        System.out.println("faise 5");
         // move piece from the start box to end box
         move.getEnd().setPiece(move.getStart().getPiece());
         move.getStart().setPiece(null);
-        System.out.println("faise 6");
         if (destPiece != null && destPiece instanceof King) {
             if (player.isWhiteSide()) {
                 this.setStatus(GameStatus.WHITE_WIN);
@@ -107,7 +100,6 @@ public class Game {
                 this.setStatus(GameStatus.BLACK_WIN);
             }
         }
-        System.out.println("faise 7");
         // set the current turn to the other player
         if (this.currentTurn == players[0]) {
             this.currentTurn = players[1];
@@ -115,8 +107,6 @@ public class Game {
         else {
             this.currentTurn = players[0];
         }
-        System.out.println("faise 8");
-
         return true;
     }
 
@@ -163,5 +153,123 @@ public class Game {
             System.out.println("|"); // close row
             System.out.println("---------------------------------");
         }
+    }
+
+    private Spot findKingSpot(Player player) throws Exception {
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                Spot spot = board.getBox(i, j);
+                Piece p = spot.getPiece();
+                if (p instanceof King && p.isWhite() == player.isWhiteSide()) {
+                    return spot;
+                }
+            }
+        }
+        throw new Exception("King not found");
+    }
+
+    private boolean getCheckStatus(Player player) {
+        Spot kingSpot = null;
+        try {
+            kingSpot = findKingSpot(player);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                Spot attackerSpot = null;
+                try {
+                    attackerSpot = board.getBox(i, j);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+                Piece attacker = attackerSpot.getPiece();
+                if (attacker != null && attacker.isWhite() != player.isWhiteSide()) {
+                    try {
+                        if (attacker.canMove(board, attackerSpot, kingSpot)) {
+                            return true;
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+        return false;
+    }
+
+    public List<Spot> getAllSpotsOfPlayer(Player player) {
+        List<Spot> spots = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            for (int j = 0; j < 8; j++) {
+                try {
+                    Spot spot = board.getBox(i, j);
+                    if (spot.getPiece() != null && spot.getPiece().isWhite() == player.isWhiteSide()) {
+                        spots.add(spot);
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        return spots;
+    }
+
+    public boolean isCheck(Player player) throws Exception {
+        Spot kingSpot = findKingSpot(player);
+        Player opponent = (player == players[0]) ? players[1] : players[0];
+
+        for (Spot spot : getAllSpotsOfPlayer(opponent)) {
+            Piece piece = spot.getPiece();
+            if (piece != null && piece.canMove(board, spot, kingSpot)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isCheckmate(Player player) {
+        try {
+            if (!isCheck(player)) return false;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+        // Try all pieces of this player and check if at least one legal move exists to escape check
+        for (Spot spot : getAllSpotsOfPlayer(player)) {
+            List<Spot> legalMoves = getMovesAvaliable(spot);
+            for (Spot target : legalMoves) {
+                // Simulate move
+                Move move = new Move(player, spot, target);
+                Piece captured = target.getPiece();
+                Piece moving = spot.getPiece();
+
+                target.setPiece(moving);
+                spot.setPiece(null);
+
+                boolean stillInCheck = false;
+                try {
+                    stillInCheck = isCheck(player);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+
+                // Undo move
+                spot.setPiece(moving);
+                target.setPiece(captured);
+
+                if (!stillInCheck) {
+                    return false; // There is at least one legal escape
+                }
+            }
+        }
+
+        return true;
+    }
+
+    public Player[] getPlayers() {
+        return players;
+    }
+
+    public Player getOpponent(Player player) {
+        return players[0] == player ? players[1] : players[0];
     }
 }

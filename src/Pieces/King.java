@@ -44,20 +44,76 @@ public class King extends Piece {
         return this.isValidCastling(board, start, end);
     }
 
-    private boolean isValidCastling(Board board, Spot start, Spot end)
-    {
-        if (this.isCastlingDone()) {
-            return false;
+    private boolean isValidCastling(Board board, Spot start, Spot end) {
+        if (this.isCastlingDone() || this.hasMoved()) return false;
+
+        int startX = start.getX();
+        int startY = start.getY();
+        int endX = end.getX();
+        int endY = end.getY();
+
+        // King must stay in the same row
+        if (startY != endY) return false;
+
+        // King-side castling
+        if (endX == startX + 2) {
+            // Check rook at (startX+3, startY)
+            Spot rookSpot = null;
+            try {
+                rookSpot = board.getBox(startX + 3, startY);
+            } catch (Exception e) {
+                return false; // Out of bounds
+            }
+            Piece rook = rookSpot.getPiece();
+            if (!(rook instanceof Rook) || rook.hasMoved()) return false;
+
+            // Check spaces between king and rook are empty
+            for (int x = startX + 1; x < startX + 3; x++) {
+                try {
+                    if (board.getBox(x, startY).getPiece() != null) return false;
+                } catch (Exception e) {
+                    return false; // Out of bounds
+                }
+
+                // TODO: Check king is not in check, and does not pass through check
+                return true;
+            }
         }
+
+        // Queen-side castling
+        if (endX == startX - 2) {
+            // Check rook at (startX-4, startY)
+            Spot rookSpot = null;
+            try {
+                rookSpot = board.getBox(startX - 4, startY);
+            } catch (Exception e) {
+                return false; // Out of bounds
+            }
+            Piece rook = rookSpot.getPiece();
+            if (rook == null || !(rook instanceof Rook) || rook.hasMoved()) return false;
+
+            // Check spaces between king and rook are empty
+            for (int x = startX - 1; x > startX - 4; x--) {
+                try {
+                if (board.getBox(x, startY).getPiece() != null) return false;
+                } catch (Exception e) {
+                    return false; // Out of bounds
+                }
+            }
+
+            // TODO: Check king is not in check, and does not pass through check
+            return true;
+        }
+
         return false;
-        // Logic for returning true or false
     }
 
-    public boolean isCastlingMove(Spot start, Spot end)
-    {
-        // check if the starting and ending position are correct
-        return false;
+    public boolean isCastlingMove(Spot start, Spot end) {
+        int x = Math.abs(start.getX() - end.getX());
+        int y = Math.abs(start.getY() - end.getY());
+        return (x == 2 && y == 0);
     }
+
 
     public String print() {
         if (super.isWhite()) {

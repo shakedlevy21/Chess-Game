@@ -34,8 +34,8 @@ public class Main {
             frame.setVisible(true);
         });
 
-        // Optional: Keep console output for debugging
-        // printBoardToConsole(game);
+        //Keep console output for debugging
+        //printBoardToConsole(game);
     }
 
     /**

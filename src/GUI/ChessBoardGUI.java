@@ -1,6 +1,8 @@
+
 package GUI;
 
 import Game.*;
+import Game.Players.Player;
 import Pieces.*;
 
 import javax.swing.*;
@@ -33,15 +35,24 @@ public class ChessBoardGUI extends JPanel {
                 int row = (e.getY() - MARGIN) / TILE_SIZE;
 
                 if (row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE) {
-                    if (selectedRow == -1 && selectedCol == -1) {
-                        Piece piece = null;
-                        try {
-                            piece = game.getBoard().getBox(row, col).getPiece();
-                        } catch (Exception e1) {
-                            e1.printStackTrace();
-                        }
+                    if (selectedRow == row && selectedCol == col) {
+                        // Clicked the same piece again → deselect it
+                        selectedRow = -1;
+                        selectedCol = -1;
+                        availableSpots = null;
+                        repaint();
+                        return;
+                    }
 
-                        // Select piece of the current player
+                    Piece piece = null;
+                    try {
+                        piece = game.getBoard().getBox(row, col).getPiece();
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+
+                    if (selectedRow == -1 && selectedCol == -1) {
+                        // No piece selected → try to select one
                         if (piece != null && piece.isWhite() == game.getCurrentTurn().isWhiteSide()) {
                             selectedRow = row;
                             selectedCol = col;
@@ -53,16 +64,22 @@ public class ChessBoardGUI extends JPanel {
                             repaint();
                         }
                     } else {
-                        // Try to move
+                        // Store current player and opponent before move
+                        Player currentPlayer = game.getCurrentTurn();
+                        Player opponent = currentPlayer == game.getPlayers()[0] ? game.getPlayers()[1] : game.getPlayers()[0];
+
                         try {
                             boolean moved = game.playerMove(game.getCurrentTurn(), selectedRow, selectedCol, row, col);
                             if (moved) {
-                                selectedRow = -1;
-                                selectedCol = -1;
-                                availableSpots = null;
-                                repaint();
-                            } else {
-                                // Invalid move -> reset selection
+                                boolean isCheckmate = game.isCheckmate(game.getOpponent(game.getCurrentTurn()));
+                                boolean isCheck = game.isCheck(game.getOpponent(game.getCurrentTurn()));
+
+                                if (isCheckmate) {
+                                    showPopup("Checkmate! " + (game.getCurrentTurn().isWhiteSide() ? "White" : "Black") + " wins!");
+                                } else if (isCheck) {
+                                    showPopup("Check!");
+                                }
+
                                 selectedRow = -1;
                                 selectedCol = -1;
                                 availableSpots = null;
@@ -85,50 +102,42 @@ public class ChessBoardGUI extends JPanel {
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
 
-        // Draw coordinates
         g.setFont(new Font("Arial", Font.BOLD, 14));
         for (int i = 0; i < BOARD_SIZE; i++) {
             String colLabel = String.valueOf((char) ('a' + i));
-            g.drawString(colLabel, MARGIN + i * TILE_SIZE + TILE_SIZE
-                    / 2 - 5, MARGIN - 10);
-            g.drawString(colLabel, MARGIN + i * TILE_SIZE + TILE_SIZE
-                    / 2 - 5, MARGIN + BOARD_SIZE * TILE_SIZE + 20);
+            g.drawString(colLabel, MARGIN + i * TILE_SIZE + TILE_SIZE / 2 - 5, MARGIN - 10);
+            g.drawString(colLabel, MARGIN + i * TILE_SIZE + TILE_SIZE / 2 - 5, MARGIN + BOARD_SIZE * TILE_SIZE + 20);
 
             String rowLabel = String.valueOf(8 - i);
             g.drawString(rowLabel, MARGIN - 20, MARGIN + i * TILE_SIZE + TILE_SIZE / 2 + 5);
-            g.drawString(rowLabel, MARGIN + BOARD_SIZE * TILE_SIZE
-                    + 10, MARGIN + i * TILE_SIZE + TILE_SIZE / 2 + 5);
+            g.drawString(rowLabel, MARGIN + BOARD_SIZE * TILE_SIZE + 10, MARGIN + i * TILE_SIZE + TILE_SIZE / 2 + 5);
         }
 
-        // Draw tiles and pieces
         for (int row = 0; row < BOARD_SIZE; row++) {
             for (int col = 0; col < BOARD_SIZE; col++) {
                 boolean isWhiteTile = (row + col) % 2 == 0;
-                Color lightTile = new Color(200, 220, 255);  // light blue
-                Color darkTile  = new Color(70, 120, 180);   // darker blue
+                Color lightTile = new Color(200, 220, 255);
+                Color darkTile  = new Color(70, 120, 180);
 
                 g.setColor(isWhiteTile ? lightTile : darkTile);
                 g.fillRect(MARGIN + col * TILE_SIZE, MARGIN + row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
 
-                // Highlight selected tile
                 if (row == selectedRow && col == selectedCol) {
-                    Color selectionHighlight = new Color(255, 215, 0, 128);// Gold highlight
+                    Color selectionHighlight = new Color(255, 215, 0, 128);
                     g.setColor(selectionHighlight);
                     g.fillRect(MARGIN + col * TILE_SIZE, MARGIN + row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
                 }
 
-                // Highlight available moves
                 if (availableSpots != null) {
                     for (Spot spot : availableSpots) {
                         if (spot.getX() == row && spot.getY() == col) {
-                            Color moveHighlight = new Color(144, 238, 144, 180);// Light green
+                            Color moveHighlight = new Color(144, 238, 144, 180);
                             g.setColor(moveHighlight);
                             g.fillRect(MARGIN + col * TILE_SIZE, MARGIN + row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
                         }
                     }
                 }
 
-                // Draw piece
                 Piece piece = null;
                 try {
                     piece = game.getBoard().getBox(row, col).getPiece();
@@ -136,7 +145,7 @@ public class ChessBoardGUI extends JPanel {
                     e.printStackTrace();
                 }
                 if (piece != null) {
-                    String symbol = piece.print(); // Unicode symbol
+                    String symbol = piece.print();
                     g.setColor(Color.BLACK);
                     g.setFont(new Font("SansSerif", Font.PLAIN, 36));
                     g.drawString(symbol, MARGIN + col * TILE_SIZE + TILE_SIZE / 4,
@@ -144,5 +153,9 @@ public class ChessBoardGUI extends JPanel {
                 }
             }
         }
+    }
+
+    private void showPopup(String message) {
+        JOptionPane.showMessageDialog(this, message, "Game Status", JOptionPane.INFORMATION_MESSAGE);
     }
 }

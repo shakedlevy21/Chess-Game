@@ -3,8 +3,13 @@ package Game;
 public abstract class Piece {
     private boolean isWhite = true;
     private boolean isDead = false;
+    private boolean hasMoved = false;
+
     public Piece(boolean iswhite) {
         this.isWhite = iswhite;
+    }
+    public boolean hasMoved() {
+        return hasMoved;
     }
     public boolean isWhite() {
         return isWhite;
@@ -17,6 +22,9 @@ public abstract class Piece {
     }
     public void setWhite(boolean isWhite) {
         this.isWhite = isWhite;
+    }
+    public void setHasMoved(boolean hasMoved) {
+        this.hasMoved = hasMoved;
     }
 
     public String print() {
